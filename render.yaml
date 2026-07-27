@@ -1,0 +1,74 @@
+services:
+  - type: web
+    runtime: node
+    name: scores-api
+    region: oregon
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: scores-mysql
+          property: host
+      - key: DB_PORT
+        fromService:
+          type: pserv
+          name: scores-mysql
+          property: port
+      - key: DB_NAME
+        fromService:
+          type: pserv
+          name: scores-mysql
+          envVarKey: MYSQL_DATABASE
+      - key: DB_USER
+        fromService:
+          type: pserv
+          name: scores-mysql
+          envVarKey: MYSQL_USER
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: scores-mysql
+          envVarKey: MYSQL_PASSWORD
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Set these values in the Render dashboard before the first production deploy.
+      - key: FRONTEND_URL
+        sync: false
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USER
+        sync: false
+      - key: MAIL_PASS
+        sync: false
+
+  - type: pserv
+    runtime: docker
+    name: scores-mysql
+    region: oregon
+    plan: starter
+    dockerfilePath: ./Dockerfile.mysql
+    autoDeployTrigger: commit
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MYSQL_DATABASE
+        value: scoresapp
+      - key: MYSQL_USER
+        value: scoresapp
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
